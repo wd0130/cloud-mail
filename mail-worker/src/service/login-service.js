@@ -19,6 +19,7 @@ import dayjs from 'dayjs';
 import { toUtc } from '../utils/date-uitil';
 import { t } from '../i18n/i18n.js';
 import verifyRecordService from './verify-record-service';
+import emailValidationUtils from '../utils/email-validation-utils';
 
 const loginService = {
 
@@ -37,17 +38,11 @@ const loginService = {
 			throw new BizError(t('regDisabled'));
 		}
 
-		if (!verifyUtils.isEmail(email)) {
-			throw new BizError(t('notEmail'));
-		}
-
-		if (emailUtils.getName(email).length < minEmailPrefix) {
-			throw new BizError(t('minEmailPrefix', { msg: minEmailPrefix } ));
-		}
-
-		if (emailPrefixFilter.some(content => emailUtils.getName(email).includes(content)))  {
-			throw new BizError(t('banEmailPrefix'));
-		}
+		emailValidationUtils.validateEmail(email, {
+			allowedDomains: c.env.domain,
+			minEmailPrefix,
+			emailPrefixFilter
+		});
 
 		if (emailUtils.getName(email).length > 64) {
 			throw new BizError(t('emailLengthLimit'));
@@ -59,10 +54,6 @@ const loginService = {
 
 		if (password.length < 6) {
 			throw new BizError(t('pwdMinLength'));
-		}
-
-		if (!c.env.domain.includes(emailUtils.getDomain(email))) {
-			throw new BizError(t('notEmailDomain'));
 		}
 
 		let type = null;

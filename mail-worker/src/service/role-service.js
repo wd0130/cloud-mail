@@ -13,6 +13,14 @@ import emailUtils from '../utils/email-utils';
 
 const roleService = {
 
+	validateAndSerializeBanEmail(banEmail) {
+		const notEmailIndex = banEmail.findIndex(item => (!verifyUtils.isEmail(item) && !verifyUtils.isDomain(item)) && item !== "*");
+		if (notEmailIndex > -1) {
+			throw new BizError(t('notEmail'));
+		}
+		return banEmail.join(',');
+	},
+
 	async add(c, params, userId) {
 
 		let { name, permIds, banEmail, availDomain } = params;
@@ -23,14 +31,7 @@ const roleService = {
 
 		let roleRow = await orm(c).select().from(role).where(eq(role.name, name)).get();
 
-		const notEmailIndex = banEmail.findIndex(item => (!verifyUtils.isEmail(item) && !verifyUtils.isDomain(item)) && item !== "*");
-
-		if (notEmailIndex > -1) {
-			throw new BizError(t('notEmail'));
-		}
-
-		banEmail = banEmail.join(',');
-
+		banEmail = this.validateAndSerializeBanEmail(banEmail);
 		availDomain = availDomain.join(',');
 
 		roleRow = await orm(c).insert(role).values({...params, banEmail, availDomain, userId}).returning().get();
@@ -72,15 +73,8 @@ const roleService = {
 
 		delete params.isDefault
 
-		const notEmailIndex = banEmail.findIndex(item => (!verifyUtils.isEmail(item) && !verifyUtils.isDomain(item)) && item !== "*")
-
-		if (notEmailIndex > -1) {
-			throw new BizError(t('notEmail'));
-		}
-
-		banEmail = banEmail.join(',')
-
-		availDomain = availDomain.join(',')
+		banEmail = this.validateAndSerializeBanEmail(banEmail);
+		availDomain = availDomain.join(',');
 
 		await orm(c).update(role).set({...params, banEmail, availDomain}).where(eq(role.roleId, roleId)).run();
 		await orm(c).delete(rolePerm).where(eq(rolePerm.roleId, roleId)).run();

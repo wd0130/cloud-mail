@@ -18,6 +18,7 @@ import { t } from '../i18n/i18n'
 import reqUtils from '../utils/req-utils';
 import {oauth} from "../entity/oauth";
 import oauthService from "./oauth-service";
+import paginationUtils from '../utils/pagination-utils';
 
 const userService = {
 
@@ -111,15 +112,10 @@ const userService = {
 
 		let { num, size, email, timeSort, status } = params;
 
-		size = Number(size);
-		num = Number(num);
+		size = paginationUtils.clampSize(size);
 		timeSort = Number(timeSort);
 		params.isDel = Number(params.isDel);
-		if (size > 50) {
-			size = 50;
-		}
-
-		num = (num - 1) * size;
+		num = paginationUtils.calcOffset(num, size);
 
 		const conditions = [];
 

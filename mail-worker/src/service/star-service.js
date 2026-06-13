@@ -7,6 +7,7 @@ import email from '../entity/email';
 import { isDel } from '../const/entity-const';
 import attService from "./att-service";
 import { t } from '../i18n/i18n'
+import paginationUtils from '../utils/pagination-utils';
 const starService = {
 
 	async add(c, params, userId) {
@@ -42,12 +43,8 @@ const starService = {
 
 	async list(c, params, userId) {
 		let { emailId, size } = params;
-		emailId = Number(emailId);
-		size = Number(size);
-
-		if (!emailId) {
-			emailId = 9999999999;
-		}
+		size = paginationUtils.clampSize(size);
+		emailId = paginationUtils.resolveCursorId(emailId, false);
 
 		const list = await orm(c).select({
 			isStar: sql`1`.as('isStar'),
@@ -64,14 +61,7 @@ const starService = {
 			.limit(size)
 			.all();
 
-		const emailIds = list.map(item => item.emailId);
-
-		const attsList = await attService.selectByEmailIds(c, emailIds);
-
-		list.forEach(emailRow => {
-			const atts = attsList.filter(attsRow => attsRow.emailId === emailRow.emailId);
-			emailRow.attList = atts;
-		});
+		await emailService.emailAddAtt(c, list);
 
 		return { list };
 	},
