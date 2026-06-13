@@ -6,6 +6,10 @@ const resendService = {
 
 	async webhooks(c, body) {
 
+		if (!body?.data?.email_id) {
+			throw new BizError('Invalid webhook payload: missing email_id');
+		}
+
 		const params = {
 			resendEmailId: body.data.email_id,
 			status: emailConst.status.SENT
@@ -35,7 +39,7 @@ const resendService = {
 
 		if (body.type === 'email.failed') {
 			params.status = emailConst.status.FAILED
-			params.message = body.data.failed.reason
+			params.message = body.data.failed?.reason || 'Unknown failure'
 		}
 
 		const emailRow = await emailService.updateEmailStatus(c, params)

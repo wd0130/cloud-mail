@@ -37,7 +37,12 @@ const analysisService = {
 
 		const { keys } = await c.env.kv.list({ prefix: kvConst.ANALYSIS_ECHARTS });
 
-		await Promise.all(keys.map(key => this.refreshEchartsCacheByKey(c, key.name)));
+		const results = await Promise.allSettled(keys.map(key => this.refreshEchartsCacheByKey(c, key.name)));
+		results.forEach((result, i) => {
+			if (result.status === 'rejected') {
+				console.error(`Failed to refresh echarts cache key [${keys[i].name}]:`, result.reason);
+			}
+		});
 	},
 
 	async queryEcharts(c, params) {

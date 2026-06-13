@@ -402,13 +402,18 @@ const emailService = {
 			};
 		}
 
-		const result = await c.env.email.send(sendForm);
-
-		return {
-			data: {
-				id: result.messageId
-			}
-		};
+		try {
+			const result = await c.env.email.send(sendForm);
+			return {
+				data: {
+					id: result.messageId
+				}
+			};
+		} catch (e) {
+			return {
+				error: { message: e.message || 'Cloudflare Email send failed' }
+			};
+		}
 	},
 
 	async sendByResend(resendToken, params) {

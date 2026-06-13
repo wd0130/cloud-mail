@@ -18,22 +18,34 @@ export default {
 		}
 
 		 if (['/static/','/attachments/'].some(p => url.pathname.startsWith(p))) {
-			 return await kvObjService.toObjResp( { env }, url.pathname.substring(1));
+			 const resp = await kvObjService.toObjResp( { env }, url.pathname.substring(1));
+			 if (!resp) {
+				 return new Response('Not Found', { status: 404 });
+			 }
+			 return resp;
 		 }
 
 		return env.assets.fetch(req);
 	},
 	email: email,
 	async scheduled(c, env, ctx) {
+		const runTask = async (name, fn) => {
+			try {
+				await fn();
+			} catch (e) {
+				console.error(`Scheduled task [${name}] failed:`, e);
+			}
+		};
+
 		if (c.cron === '*/30 * * * *') {
-			await analysisService.refreshEchartsCache({ env })
+			await runTask('refreshEchartsCache', () => analysisService.refreshEchartsCache({ env }));
 			return;
 		}
 
-		await verifyRecordService.clearRecord({ env })
-		await userService.resetDaySendCount({ env })
-		await emailService.completeReceiveAll({ env })
-		await oauthService.clearNoBindOathUser({ env })
-		await analysisService.refreshEchartsCache({ env })
+		await runTask('clearRecord', () => verifyRecordService.clearRecord({ env }));
+		await runTask('resetDaySendCount', () => userService.resetDaySendCount({ env }));
+		await runTask('completeReceiveAll', () => emailService.completeReceiveAll({ env }));
+		await runTask('clearNoBindOathUser', () => oauthService.clearNoBindOathUser({ env }));
+		await runTask('refreshEchartsCache', () => analysisService.refreshEchartsCache({ env }));
 	},
 };
