@@ -16,73 +16,40 @@ const verifyRecordService = {
 		await orm(c).delete(verifyRecord).run();
 	},
 
+	async isOpenVerify(c, type, verifyCount) {
+		const ip = reqUtils.getIp(c);
+		const row = await orm(c).select().from(verifyRecord).where(and(eq(verifyRecord.ip, ip), eq(verifyRecord.type, type))).get();
+		return row ? row.count >= verifyCount : false;
+	},
+
 	async isOpenRegVerify(c, regVerifyCount) {
-
-		const ip = reqUtils.getIp(c)
-
-		const row = await orm(c).select().from(verifyRecord).where(and(eq(verifyRecord.ip, ip),eq(verifyRecord.type,verifyRecordType.REG))).get();
-
-		if (row) {
-			if (row.count >= regVerifyCount){
-				return true
-			}
-
-		}
-
-		return false
-
+		return this.isOpenVerify(c, verifyRecordType.REG, regVerifyCount);
 	},
 
 	async isOpenAddVerify(c, addVerifyCount) {
-
-		const ip = reqUtils.getIp(c)
-
-		const row = await orm(c).select().from(verifyRecord).where(and(eq(verifyRecord.ip, ip),eq(verifyRecord.type,verifyRecordType.ADD))).get();
-
-		if (row) {
-
-			if (row.count >= addVerifyCount){
-				return true
-			}
-
-		}
-
-		return false
-
+		return this.isOpenVerify(c, verifyRecordType.ADD, addVerifyCount);
 	},
 
-	async increaseRegCount(c) {
-
-		const ip = reqUtils.getIp(c)
-
-		const row = await orm(c).select().from(verifyRecord).where(and(eq(verifyRecord.ip, ip),eq(verifyRecord.type,verifyRecordType.REG))).get();
-		const now = dayjs().format('YYYY-MM-DD HH:mm:ss');
-
-		if (row) {
-			return  orm(c).update(verifyRecord).set({
-				count: sql`${verifyRecord.count}
-		+ 1`, updateTime: now
-			}).where(and(eq(verifyRecord.ip, ip),eq(verifyRecord.type,verifyRecordType.REG))).returning().get();
-		} else {
-			return  orm(c).insert(verifyRecord).values({ip, type: verifyRecordType.REG}).returning().run();
-		}
-	},
-
-	async increaseAddCount(c) {
-
-		const ip = reqUtils.getIp(c)
-
-		const row = await orm(c).select().from(verifyRecord).where(and(eq(verifyRecord.ip, ip),eq(verifyRecord.type,verifyRecordType.ADD))).get();
+	async increaseCount(c, type) {
+		const ip = reqUtils.getIp(c);
+		const row = await orm(c).select().from(verifyRecord).where(and(eq(verifyRecord.ip, ip), eq(verifyRecord.type, type))).get();
 		const now = dayjs().format('YYYY-MM-DD HH:mm:ss');
 
 		if (row) {
 			return orm(c).update(verifyRecord).set({
-				count: sql`${verifyRecord.count}
-		+ 1`, updateTime: now
-			}).where(and(eq(verifyRecord.ip, ip),eq(verifyRecord.type,verifyRecordType.ADD))).returning().get();
+				count: sql`${verifyRecord.count} + 1`, updateTime: now
+			}).where(and(eq(verifyRecord.ip, ip), eq(verifyRecord.type, type))).returning().get();
 		} else {
-			return orm(c).insert(verifyRecord).values({ip, type: verifyRecordType.ADD}).returning().get();
+			return orm(c).insert(verifyRecord).values({ ip, type }).returning().run();
 		}
+	},
+
+	async increaseRegCount(c) {
+		return this.increaseCount(c, verifyRecordType.REG);
+	},
+
+	async increaseAddCount(c) {
+		return this.increaseCount(c, verifyRecordType.ADD);
 	}
 
 };

@@ -12,6 +12,8 @@ import turnstileService from './turnstile-service';
 import roleService from './role-service';
 import { t } from '../i18n/i18n';
 import verifyRecordService from './verify-record-service';
+import paginationUtils from '../utils/pagination-utils';
+import emailValidationUtils from '../utils/email-validation-utils';
 
 const accountService = {
 
@@ -26,26 +28,11 @@ const accountService = {
 			throw new BizError(t('addAccountDisabled'));
 		}
 
-
-		if (!email) {
-			throw new BizError(t('emptyEmail'));
-		}
-
-		if (!verifyUtils.isEmail(email)) {
-			throw new BizError(t('notEmail'));
-		}
-
-		if (!c.env.domain.includes(emailUtils.getDomain(email))) {
-			throw new BizError(t('notExistDomain'));
-		}
-
-		if (emailUtils.getName(email).length < minEmailPrefix) {
-			throw new BizError(t('minEmailPrefix', { msg: minEmailPrefix } ));
-		}
-
-		if (emailPrefixFilter.some(content => emailUtils.getName(email).includes(content))) {
-			throw new BizError(t('banEmailPrefix'));
-		}
+		emailValidationUtils.validateEmail(email, {
+			allowedDomains: c.env.domain,
+			minEmailPrefix,
+			emailPrefixFilter
+		});
 
 		let accountRow = await this.selectByEmailIncludeDel(c, email);
 
@@ -107,19 +94,11 @@ const accountService = {
 
 		let { accountId, size, lastSort } = params;
 
-		accountId = Number(accountId);
-		size = Number(size);
+		accountId = Number(accountId) || 0;
+		size = paginationUtils.clampSize(size, 30);
 		lastSort = Number(lastSort);
 
-		if (size > 30) {
-			size = 30;
-		}
-
-		if (!accountId) {
-			accountId = 0;
-		}
-
-		if(Number.isNaN(lastSort)) {
+		if (Number.isNaN(lastSort)) {
 			lastSort = 9999999999;
 		}
 
@@ -222,15 +201,8 @@ const accountService = {
 		let { userId, num, size } = params
 
 		userId = Number(userId)
-
-		num = Number(num)
-		size = Number(size)
-
-		if (size > 30) {
-			size = 30;
-		}
-
-		num = (num - 1) * size;
+		size = paginationUtils.clampSize(size, 30);
+		num = paginationUtils.calcOffset(num, size);
 
 		const userRow = await userService.selectByIdIncludeDel(c, userId);
 

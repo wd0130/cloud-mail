@@ -6,6 +6,7 @@ import { emailConst } from '../const/entity-const';
 import kvConst from '../const/kv-const';
 import dayjs from 'dayjs';
 import { toUtc } from '../utils/date-uitil';
+import configUtils from '../utils/config-utils';
 const analysisService = {
 
 	async echarts(c, params) {
@@ -128,7 +129,7 @@ const analysisService = {
 	},
 
 	analysisCacheEnabled(c) {
-		return c.env.analysis_cache === true || c.env.analysis_cache === 'true';
+		return configUtils.toBoolean(c.env.analysis_cache, false);
 	}
 }
 

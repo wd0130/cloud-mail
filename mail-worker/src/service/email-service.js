@@ -22,6 +22,7 @@ import domainUtils from '../utils/domain-uitls';
 import account from "../entity/account";
 import { att } from '../entity/att';
 import telegramService from './telegram-service';
+import paginationUtils from '../utils/pagination-utils';
 
 const emailService = {
 
@@ -29,25 +30,11 @@ const emailService = {
 
 		let { emailId, type, accountId, size, timeSort, allReceive } = params;
 
-		size = Number(size);
-		emailId = Number(emailId);
+		size = paginationUtils.clampSize(size);
 		timeSort = Number(timeSort);
 		accountId = Number(accountId);
 		allReceive = Number(allReceive);
-
-		if (size > 50) {
-			size = 50;
-		}
-
-		if (!emailId) {
-
-			if (timeSort) {
-				emailId = 0;
-			} else {
-				emailId = 9999999999;
-			}
-
-		}
+		emailId = paginationUtils.resolveCursorId(emailId, !!timeSort);
 
 		if (isNaN(allReceive)) {
 			let accountRow = await accountService.selectById(c, accountId);
@@ -773,24 +760,9 @@ const emailService = {
 
 		let { emailId, size, name, subject, accountEmail, userEmail, type, timeSort } = params;
 
-		size = Number(size);
-
-		emailId = Number(emailId);
 		timeSort = Number(timeSort);
-
-		if (size > 50) {
-			size = 50;
-		}
-
-		if (!emailId) {
-
-			if (timeSort) {
-				emailId = 0;
-			} else {
-				emailId = 9999999999;
-			}
-
-		}
+		size = paginationUtils.clampSize(size);
+		emailId = paginationUtils.resolveCursorId(emailId, !!timeSort);
 
 		const conditions = [];
 
