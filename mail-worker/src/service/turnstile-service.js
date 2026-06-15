@@ -12,17 +12,28 @@ const turnstileService = {
 
 		const settingRow = await settingService.query(c)
 
-		const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/x-www-form-urlencoded'
-			},
-			body: new URLSearchParams({
-				secret: settingRow.secretKey,
-				response: token,
-				remoteip: c.req.header('cf-connecting-ip')
-			})
-		});
+		let res;
+		try {
+			res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/x-www-form-urlencoded'
+				},
+				body: new URLSearchParams({
+					secret: settingRow.secretKey,
+					response: token,
+					remoteip: c.req.header('cf-connecting-ip')
+				})
+			});
+		} catch (e) {
+			console.error('Turnstile verification request failed:', e);
+			throw new BizError(t('botVerifyFail'), 500);
+		}
+
+		if (!res.ok) {
+			console.error(`Turnstile verification returned HTTP ${res.status}`);
+			throw new BizError(t('botVerifyFail'), 500);
+		}
 
 		const result = await res.json();
 

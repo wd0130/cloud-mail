@@ -54,6 +54,8 @@ const r2Service = {
 		if (storageType === 'S3') {
 			return await s3Service.getObj(c, key);
 		}
+
+		return null;
 	},
 
 	async delete(c, key) {
