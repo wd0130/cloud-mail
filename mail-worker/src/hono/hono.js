@@ -4,7 +4,17 @@ const app = new Hono();
 import result from '../model/result';
 import { cors } from 'hono/cors';
 
-app.use('*', cors());
+app.use('*', cors({
+	origin: (origin, c) => {
+		if (!origin) return origin;
+		const url = new URL(c.req.url);
+		if (origin === url.origin) return origin;
+		return null;
+	},
+	allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+	allowHeaders: ['Content-Type', 'Authorization'],
+	maxAge: 86400,
+}));
 
 app.onError((err, c) => {
 	if (err.name === 'BizError') {
@@ -25,7 +35,11 @@ app.onError((err, c) => {
 		return c.json(result.fail('D1数据库未绑定 D1 database not bound',502));
 	}
 
-	return c.json(result.fail(err.message, err.code));
+	if (err.name === 'BizError') {
+		return c.json(result.fail(err.message, err.code));
+	}
+
+	return c.json(result.fail('Internal Server Error', 500));
 });
 
 export default app;

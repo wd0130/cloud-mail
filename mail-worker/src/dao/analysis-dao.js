@@ -49,55 +49,58 @@ const analysisDao = {
 	},
 
 	async userDayCount(c, diffHours) {
+		const offset = '+' + diffHours + ' hours';
 		const { results } = await c.env.db.prepare(`
             SELECT
-                DATE(create_time,'+${diffHours} hours') AS date,
+                DATE(create_time, ?) AS date,
                 COUNT(*) AS total
             FROM
                 user
             WHERE
-                DATE(create_time,'+${diffHours} hours') BETWEEN DATE('now', '-15 days', '+${diffHours} hours') AND DATE('now','-1 day','+${diffHours} hours')
+                DATE(create_time, ?) BETWEEN DATE('now', '-15 days', ?) AND DATE('now','-1 day', ?)
             GROUP BY
-                DATE(create_time,'+${diffHours} hours')
+                DATE(create_time, ?)
             ORDER BY
                 date ASC
-        `).all();
+        `).bind(offset, offset, offset, offset, offset).all();
 		return results;
 	},
 
 	async receiveDayCount(c, diffHours) {
+		const offset = '+' + diffHours + ' hours';
 		const { results } = await c.env.db.prepare(`
             SELECT
-                DATE(create_time,'+${diffHours} hours') AS date,
+                DATE(create_time, ?) AS date,
                 COUNT(*) AS total
             FROM
                 email
             WHERE
-			  				DATE(create_time,'+${diffHours} hours') BETWEEN DATE('now', '-15 days', '+${diffHours} hours') AND DATE('now','-1 day','+${diffHours} hours')
+                DATE(create_time, ?) BETWEEN DATE('now', '-15 days', ?) AND DATE('now','-1 day', ?)
                 AND type = 0
             GROUP BY
-                DATE(create_time,'+${diffHours} hours')
+                DATE(create_time, ?)
             ORDER BY
                 date ASC
-        `).all();
+        `).bind(offset, offset, offset, offset, offset).all();
 		return results;
 	},
 
 	async sendDayCount(c, diffHours) {
+		const offset = '+' + diffHours + ' hours';
 		const { results } = await c.env.db.prepare(`
             SELECT
-                DATE(create_time,'+${diffHours} hours') AS date,
+                DATE(create_time, ?) AS date,
                 COUNT(*) AS total
             FROM
                 email
             WHERE
-			  				DATE(create_time,'+${diffHours} hours') BETWEEN DATE('now', '-15 days', '+${diffHours} hours') AND DATE('now','-1 day','+${diffHours} hours')
+                DATE(create_time, ?) BETWEEN DATE('now', '-15 days', ?) AND DATE('now','-1 day', ?)
                 AND type = 1
             GROUP BY
-                DATE(create_time,'+${diffHours} hours')
+                DATE(create_time, ?)
             ORDER BY
                 date ASC
-        `).all();
+        `).bind(offset, offset, offset, offset, offset).all();
 		return results;
 	}
 
